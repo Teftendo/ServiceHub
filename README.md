@@ -1,5 +1,8 @@
 # ServiceHub
 
+[![Live Demo](https://img.shields.io/badge/Live_Demo-Visit_ServiceHub-737C60?style=for-the-badge)](https://servicehub-production-31b2759f.up.railway.app/)
+[![License](https://img.shields.io/badge/License-MIT-1A1A1A?style=for-the-badge)](LICENSE)
+
 A full-stack web application for managing an electronics repair shop, from the first customer request to the final invoice.
 
 ServiceHub brings repair orders, customer records, spare parts and workshop finances into a single staff workspace. Customers can browse services, submit a repair request and check its progress through a private tracking link.
