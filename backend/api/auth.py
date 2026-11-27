@@ -15,7 +15,7 @@ from backend.core.security import (
     token_digest,
     verify_password,
 )
-from backend.models import LoginSession, User
+from backend.models import LoginSession, User, WorkshopSettings
 from backend.schemas.domain import LoginInput, PasswordInput
 from backend.services.repairs import audit
 
@@ -36,10 +36,47 @@ def user_view(user):
 def login(data: LoginInput, request: Request, response: Response, db: DB):
     user = db.scalar(select(User).where(User.email == str(data.email).lower()))
     valid = verify_password(user.password_hash if user else DUMMY_HASH, data.password)
-    if not valid or user is None or not user.is_active:
+    if (
+        not valid
+        or user is None
+        or not user.is_active
+        or (user.role == "viewer" and not db.get(WorkshopSettings, 1).is_demo)
+    ):
         raise HTTPException(401, "Invalid email or password.")
     if hasher.check_needs_rehash(user.password_hash):
         user.password_hash = hash_password(data.password)
+    return start_session(user, request, response, db)
+
+
+def demo_user(request, db):
+    if not request.app.state.settings.demo_login_enabled:
+        return None
+    workshop = db.get(WorkshopSettings, 1)
+    if workshop is None or not workshop.is_demo:
+        return None
+    return db.scalar(
+        select(User).where(
+            User.email == request.app.state.settings.demo_viewer_email.strip().lower(),
+            User.role == "viewer",
+            User.is_active.is_(True),
+        )
+    )
+
+
+@router.get("/demo")
+def demo_available(request: Request, db: DB):
+    return {"enabled": demo_user(request, db) is not None}
+
+
+@router.post("/demo")
+def demo_login(request: Request, response: Response, db: DB):
+    user = demo_user(request, db)
+    if user is None:
+        raise HTTPException(404, "Demonstration access is unavailable.")
+    return start_session(user, request, response, db)
+
+
+def start_session(user, request, response, db):
     current = int(time.time())
     old_token = request.cookies.get(SESSION_COOKIE)
     if old_token:

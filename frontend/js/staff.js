@@ -125,7 +125,7 @@ function navigation(view) {
 }
 function viewFromHash() {
   const view = location.hash.slice(1);
-  return [
+  const allowed = [
     "overview",
     "repairs",
     "customers",
@@ -141,7 +141,17 @@ function viewFromHash() {
     "settings",
     "audit",
     "account",
-  ].includes(view)
+  ];
+  const viewerAllowed = [
+    "overview",
+    "repairs",
+    "customers",
+    "inventory",
+    "finances",
+    "invoices",
+  ];
+  return allowed.includes(view) &&
+    (user?.role !== "viewer" || viewerAllowed.includes(view))
     ? view
     : "overview";
 }
@@ -154,6 +164,7 @@ const workspaceContext = () => ({
   settings,
   assignees,
   finance,
+  readOnly: user?.role === "viewer",
   openDialog,
   dialog,
   heading,
@@ -206,8 +217,12 @@ async function renderOverview() {
       "Overview",
       user.role === "admin"
         ? ""
-        : "The repairs assigned to you.",
-      '<button id="overview-new-repair" class="button primary"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M12 5v14M5 12h14" /></svg>New repair</button>',
+        : user.role === "technician"
+          ? "The repairs assigned to you."
+          : "",
+      user.role === "viewer"
+        ? ""
+        : '<button id="overview-new-repair" class="button primary"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M12 5v14M5 12h14" /></svg>New repair</button>',
     ) +
     `<dl class="metrics"><div class="metric"><dt>Active repairs</dt><dd>${data.active_repairs}</dd></div><div class="metric"><dt>New requests</dt><dd>${data.new_repairs}</dd></div><div class="metric"><dt>Completed repairs</dt><dd>${data.completed_repairs}</dd></div><div class="metric"><dt>Ready for collection</dt><dd>${data.ready_repairs}</dd></div></dl><section class="panel activity-panel"><div class="section-heading"><div><h2>Repair activity</h2><p class="tiny muted">${data.total_repairs} repairs overall</p></div><label class="compact-label"><span class="visually-hidden">Period</span><select id="activity-period">${[7, 14, 30].map((days) => `<option value="${days}" ${days === activityDays ? "selected" : ""}>Last ${days} days</option>`).join("")}</select></label></div>${activityChart(data.activity)}</section><section class="table-panel overview-table"><div class="table-heading"><h2>Recent repairs</h2><a href="/staff#repairs" class="table-link">View all repairs</a></div>${rowsTable(data.recent)}</section><div class="pipeline">${Object.entries(
       statuses,
@@ -221,7 +236,7 @@ async function renderOverview() {
   bindActivityChart(content, data.activity);
   document
     .querySelector("#overview-new-repair")
-    .addEventListener("click", () => newRepair());
+    ?.addEventListener("click", () => newRepair());
   document
     .querySelector("#activity-period")
     .addEventListener("change", (event) => {
@@ -261,7 +276,7 @@ async function renderRepairs() {
   content.innerHTML =
     heading(
       "Repairs",
-      user.role === "admin"
+      user.role !== "technician"
         ? "Every request, from intake to collection."
         : "Your assigned repairs and their next steps.",
       user.role === "admin"
@@ -416,7 +431,7 @@ async function renderTeam() {
       "Manage staff accounts.",
       '<button id="new-user" class="button primary">Add employee</button>',
     ) +
-    `<section class="table-panel"><div class="table-scroll"><table><thead><tr><th>Employee</th><th>Role</th><th>Access</th><th></th></tr></thead><tbody>${rows.map((row) => `<tr><td>${esc(row.name)}<small>${esc(row.email)}</small></td><td>${row.role === "admin" ? "Administrator" : "Technician"}</td><td>${row.is_active ? "Active" : "Disabled"}</td><td>${row.id === user.id ? '<span class="tiny muted">Current account</span>' : `<button class="table-link" data-edit-user="${row.id}">Manage access</button>`}</td></tr>`).join("")}</tbody></table></div></section>`;
+    `<section class="table-panel"><div class="table-scroll"><table><thead><tr><th>Employee</th><th>Role</th><th>Access</th><th></th></tr></thead><tbody>${rows.map((row) => `<tr><td>${esc(row.name)}<small>${esc(row.email)}</small></td><td>${row.role === "admin" ? "Administrator" : row.role === "viewer" ? "Viewer" : "Technician"}</td><td>${row.is_active ? "Active" : "Disabled"}</td><td>${row.id === user.id ? '<span class="tiny muted">Current account</span>' : `<button class="table-link" data-edit-user="${row.id}">Manage access</button>`}</td></tr>`).join("")}</tbody></table></div></section>`;
   document
     .querySelector("#new-user")
     .addEventListener("click", () => editUser());
@@ -433,7 +448,7 @@ async function renderTeam() {
 function editUser(row) {
   openDialog(
     row ? "Manage employee access" : "New employee",
-    `<form id="user-form" method="post">${row ? `<p>${esc(row.name)}<br><span class="muted small">${esc(row.email)}</span></p>` : '<label>Full name<input name="name" maxlength="100" required></label><label>Email<input name="email" type="email" maxlength="254" autocomplete="off" required></label>'}<label>Role<select name="role"><option value="technician" ${row?.role !== "admin" ? "selected" : ""}>Technician — assigned repairs</option><option value="admin" ${row?.role === "admin" ? "selected" : ""}>Administrator — full workshop access</option></select></label>${row ? `<label class="checkbox"><input name="is_active" type="checkbox" ${row.is_active ? "checked" : ""}><span>Allow sign in</span></label><p class="muted tiny">Saving access changes revokes this employee’s existing sessions.</p>` : '<label>Password<input name="password" type="password" minlength="12" maxlength="128" autocomplete="new-password" required></label><label>Confirm password<input name="confirm_password" type="password" minlength="12" maxlength="128" autocomplete="new-password" required></label>'}<div id="user-message" class="form-message" role="status"></div><button class="button primary" type="submit">${row ? "Save access" : "Create employee"}</button></form>`,
+    `<form id="user-form" method="post">${row ? `<p>${esc(row.name)}<br><span class="muted small">${esc(row.email)}</span></p>` : '<label>Full name<input name="name" maxlength="100" required></label><label>Email<input name="email" type="email" maxlength="254" autocomplete="off" required></label>'}<label>Role<select name="role"><option value="technician" ${row?.role === "technician" || !row ? "selected" : ""}>Technician — assigned repairs</option><option value="viewer" ${row?.role === "viewer" ? "selected" : ""}>Viewer — demo read-only access</option><option value="admin" ${row?.role === "admin" ? "selected" : ""}>Administrator — full workshop access</option></select></label>${row ? `<label class="checkbox"><input name="is_active" type="checkbox" ${row.is_active ? "checked" : ""}><span>Allow sign in</span></label><p class="muted tiny">Saving access changes revokes this employee’s existing sessions.</p>` : '<label>Password<input name="password" type="password" minlength="12" maxlength="128" autocomplete="new-password" required></label><label>Confirm password<input name="confirm_password" type="password" minlength="12" maxlength="128" autocomplete="new-password" required></label>'}<div id="user-message" class="form-message" role="status"></div><button class="button primary" type="submit">${row ? "Save access" : "Create employee"}</button></form>`,
   );
   const form = document.querySelector("#user-form");
   form.addEventListener("submit", (event) => {
@@ -545,7 +560,11 @@ try {
   ]);
   document.querySelector("#workspace-user").textContent = user.name;
   document.querySelector("#workspace-role").textContent =
-    user.role === "admin" ? "Administrator" : "Technician";
+    user.role === "admin"
+      ? "Administrator"
+      : user.role === "viewer"
+        ? "Viewer"
+        : "Technician";
   document.querySelector("#workspace-avatar").textContent = user.name
     .split(/\s+/)
     .map((part) => part[0])
@@ -555,6 +574,14 @@ try {
   document
     .querySelectorAll("[data-admin]")
     .forEach((node) => (node.hidden = user.role !== "admin"));
+  if (user.role === "viewer") {
+    document
+      .querySelectorAll("[data-viewer]")
+      .forEach((node) => (node.hidden = false));
+    document
+      .querySelectorAll("[data-no-viewer]")
+      .forEach((node) => (node.hidden = true));
+  }
   document.querySelector("#staff-loading").hidden = true;
   document.querySelector("#staff-app").hidden = false;
   customers = createCustomerViews({

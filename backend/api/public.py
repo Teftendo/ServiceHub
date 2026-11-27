@@ -5,7 +5,7 @@ from typing import Annotated
 from fastapi import APIRouter, Header, HTTPException
 from sqlalchemy import select
 
-from backend.api.dependencies import DB
+from backend.api.dependencies import DB, NoViewerWrite
 from backend.models import Repair, Service, WorkshopSettings
 from backend.schemas.domain import Category, RequestInput
 from backend.services.repairs import create_request, total_cents
@@ -57,7 +57,7 @@ def services(db: DB, category: Category | None = None):
 
 
 @router.post("/requests", status_code=201)
-def request_repair(data: RequestInput, db: DB):
+def request_repair(data: RequestInput, db: DB, _viewer_guard: NoViewerWrite):
     repair = create_request(db, data)
     return {
         "reference": repair.reference,

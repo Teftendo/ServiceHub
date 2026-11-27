@@ -23,6 +23,11 @@ def commit_unique(db):
         raise HTTPException(409, "A record with that name or email already exists.") from error
 
 
+def validate_viewer_role(db, role):
+    if role == "viewer" and not db.get(WorkshopSettings, 1).is_demo:
+        raise HTTPException(409, "Viewer accounts are limited to demonstration data.")
+
+
 @router.get("/services")
 def services(db: DB, auth: Admin):
     return [service_view(item) for item in db.scalars(select(Service).order_by(Service.id))]
@@ -62,13 +67,16 @@ def team(db: DB, auth: Admin):
 @router.get("/assignees")
 def assignees(db: DB, auth: Auth):
     query = select(User).where(User.is_active.is_(True))
-    if auth.user.role != "admin":
+    if auth.user.role == "viewer":
+        return []
+    if auth.user.role == "technician":
         query = query.where(User.id == auth.user_id)
     return [{"id": user.id, "name": user.name} for user in db.scalars(query.order_by(User.name))]
 
 
 @router.post("/team", status_code=201)
 def add_user(data: UserCreate, db: DB, auth: Admin):
+    validate_viewer_role(db, data.role)
     person = User(
         name=data.name,
         email=str(data.email).lower(),
@@ -93,6 +101,7 @@ def edit_user(user_id: int, data: UserUpdate, db: DB, auth: Admin):
         raise HTTPException(404, "Employee not found.")
     if user_id == auth.user_id:
         raise HTTPException(409, "You cannot change your own role or access.")
+    validate_viewer_role(db, data.role)
     person.role = data.role
     person.is_active = data.is_active
     db.execute(delete(LoginSession).where(LoginSession.user_id == user_id))

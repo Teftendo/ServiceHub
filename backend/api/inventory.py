@@ -6,7 +6,7 @@ from typing import Literal
 from fastapi import APIRouter, Query
 from sqlalchemy import func, select
 
-from backend.api.dependencies import DB, Admin, Auth
+from backend.api.dependencies import DB, Admin, Auth, Read
 from backend.models import Part, StockMovement, Supplier, WorkshopSettings
 from backend.repositories.inventory import movements_query, page_result, part_order, parts_query
 from backend.repositories.repairs import get_repair
@@ -44,7 +44,7 @@ ActiveFilter = Literal["active", "archived", "all"]
 
 
 @router.get("/inventory/dashboard")
-def dashboard(db: DB, auth: Admin):
+def dashboard(db: DB, auth: Read):
     available = Part.on_hand - Part.reserved
 
     def count(*conditions):
@@ -68,7 +68,7 @@ def dashboard(db: DB, auth: Admin):
 @router.get("/inventory/parts")
 def parts(
     db: DB,
-    auth: Admin,
+    auth: Read,
     q: str = Query(default="", max_length=100),
     category: Category | None = None,
     availability: Literal["in_stock", "low", "out"] | None = None,
@@ -90,7 +90,7 @@ def add_part(data: PartCreate, db: DB, auth: Admin):
 
 
 @router.get("/inventory/parts/{part_id}")
-def part_detail(part_id: int, db: DB, auth: Admin):
+def part_detail(part_id: int, db: DB, auth: Read):
     return part_view(get_part(db, part_id))
 
 
@@ -107,7 +107,7 @@ def stock(part_id: int, data: StockInput, db: DB, auth: Admin):
 @router.get("/inventory/movements")
 def movements(
     db: DB,
-    auth: Admin,
+    auth: Read,
     part_id: int | None = Query(default=None, gt=0),
     supplier_id: int | None = Query(default=None, gt=0),
     repair_id: int | None = Query(default=None, gt=0),
@@ -128,7 +128,7 @@ def movements(
 @router.get("/inventory/suppliers")
 def suppliers(
     db: DB,
-    auth: Admin,
+    auth: Read,
     q: str = Query(default="", max_length=100),
     active: ActiveFilter = "active",
     sort: Literal["name", "newest"] = "name",
@@ -159,7 +159,7 @@ def add_supplier(data: SupplierInput, db: DB, auth: Admin):
 
 
 @router.get("/inventory/suppliers/{supplier_id}")
-def supplier_detail(supplier_id: int, db: DB, auth: Admin):
+def supplier_detail(supplier_id: int, db: DB, auth: Read):
     supplier = get_supplier(db, supplier_id)
     return {
         **supplier_view(supplier),

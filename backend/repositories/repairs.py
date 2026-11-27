@@ -22,7 +22,7 @@ def repair_query():
 
 def visible_repairs(user):
     statement = repair_query()
-    if user.role != "admin":
+    if user.role == "technician":
         statement = statement.where(Repair.assigned_to_id == user.id)
     return statement
 

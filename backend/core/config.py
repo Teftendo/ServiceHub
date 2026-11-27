@@ -19,6 +19,8 @@ class Settings(BaseSettings):
     )
 
     database_url: str = "sqlite:///./data/servicehub.db"
+    demo_login_enabled: bool = False
+    demo_viewer_email: str = "viewer@example.com"
     cookie_secure: bool = False
     session_hours: int = 12
     allowed_hosts: list[str] = ["localhost", "127.0.0.1", "[::1]"]

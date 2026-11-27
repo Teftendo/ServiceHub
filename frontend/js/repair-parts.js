@@ -7,13 +7,16 @@ const stateNames = {
   released: "Released",
   returned: "Returned",
 };
-export function repairPartsHtml(repair) {
+export function repairPartsHtml(repair, readOnly = false) {
   const editable =
-    !["completed", "cancelled"].includes(repair.status) && !repair.quote_locked;
+    !readOnly &&
+    !["completed", "cancelled"].includes(repair.status) &&
+    !repair.quote_locked;
   return `<section class="panel repair-panel"><div class="table-heading"><h3>Parts</h3>${editable ? '<button class="button secondary small-button" id="reserve-part">Reserve part</button>' : ""}</div><div class="table-scroll"><table><thead><tr><th>Part</th><th>Qty</th><th>Price</th><th>State</th>${editable ? "<th></th>" : ""}</tr></thead><tbody>${(repair.parts || []).map((row) => `<tr><td>${esc(row.name)}<small class="mono">${esc(row.sku)}</small></td><td>${row.quantity}</td><td>${esc(money(row.sale_price_cents, repair.currency))}</td><td><span class="badge stock-${row.state === "reserved" ? "low" : row.state === "used" ? "in_stock" : "neutral"}">${esc(stateNames[row.state])}</span></td>${editable ? `<td>${row.state === "reserved" ? `<button class="table-link" data-part-action="use" data-allocation="${row.id}">Use</button><button class="table-link" data-part-action="release" data-allocation="${row.id}">Release</button>` : row.state === "used" ? `<button class="table-link" data-part-action="return" data-allocation="${row.id}">Return</button>` : ""}</td>` : ""}</tr>`).join("") || '<tr><td colspan="5" class="empty">No parts added to this repair.</td></tr>'}</tbody></table></div><div class="cost-breakdown"><p><span>Work & services</span><strong>${esc(money(repair.labor_total_cents ?? repair.total_cents, repair.currency))}</strong></p><p><span>Parts</span><strong>${esc(money(repair.parts_total_cents || 0, repair.currency))}</strong></p><p class="grand-total"><span>Repair total</span><strong>${esc(money(repair.total_cents, repair.currency))}</strong></p></div><p class="tiny muted">Reserved parts are included in the estimate. Stock is deducted when used.</p></section>`;
 }
 
 export function bindRepairParts(context, repair, mutate) {
+  if (context.readOnly) return;
   const { content, openDialog, dialog, fail } = context;
   content
     .querySelector("#reserve-part")

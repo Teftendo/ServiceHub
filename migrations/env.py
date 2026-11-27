@@ -32,14 +32,23 @@ def run_migrations_online() -> None:
     database = Database(Settings().database_url)
     try:
         with database.engine.connect() as connection:
+            # SQLite batch rebuilds must not fire CASCADE/SET NULL on child rows.
+            # Use the DBAPI connection before SQLAlchemy begins its transaction.
+            raw = connection.connection.driver_connection
+            raw.execute("PRAGMA foreign_keys=OFF")
             context.configure(
                 connection=connection,
                 target_metadata=target_metadata,
                 render_as_batch=True,
                 compare_type=True,
             )
-            with context.begin_transaction():
-                context.run_migrations()
+            try:
+                with context.begin_transaction():
+                    context.run_migrations()
+                    if connection.exec_driver_sql("PRAGMA foreign_key_check").first():
+                        raise RuntimeError("Migration left invalid foreign key references.")
+            finally:
+                raw.execute("PRAGMA foreign_keys=ON")
     finally:
         database.dispose()
 

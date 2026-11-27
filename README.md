@@ -117,6 +117,15 @@ For an empty installation, replace `seed-demo` with:
 can then be managed from the authenticated workspace. Demo seeding is explicit and never runs
 at application startup.
 
+To add a password-prompted read-only account to a seeded demonstration database, run:
+
+```powershell
+.\.venv\Scripts\python.exe -m backend.cli create-viewer
+```
+
+The command accepts only an `example.com` address and refuses non-demo databases. It never stores
+the entered password outside the account's Argon2id hash.
+
 ## Configuration
 
 Configuration is read from process environment variables, then `servicehub.env`, then `.env`.
@@ -221,3 +230,46 @@ See [SECURITY.md](SECURITY.md) before deploying outside a local environment.
 ServiceHub is licensed under the [MIT License](LICENSE).
 
 Third-party fonts and photographs are subject to their respective licenses.
+
+## Optional Explore demo login
+
+Create a viewer with `python -m backend.cli create-viewer` in a fictional seeded database.
+Set `SERVICEHUB_DEMO_VIEWER_EMAIL=viewer@example.com` to that account and
+`SERVICEHUB_DEMO_LOGIN_ENABLED=true` to show Explore demo. It is disabled by default.
+Only active viewer accounts in a database marked `is_demo` can use this passwordless entry.
+No password is sent to the browser. Same-origin JSON checks and the normal login rate limit apply.
+Disable the setting to stop new demo logins; disable the viewer account to revoke existing access.
+
+Back up the persistent SQLite volume before upgrading. Migrations rebuild SQLite tables with
+foreign key actions disabled on their dedicated connection, validate references before committing,
+and restore enforcement afterwards. Previously lost references require restoring a backup.
+On Railway run migrations in the start command, where the volume is mounted, not pre-deploy.
+
+### Railway update procedure
+
+Use this procedure only after the preservation tests pass. If the faulty migration has already
+run, restore a backup with the earlier application revision first: this fix cannot reconstruct
+references that have already been erased.
+
+1. Back up the current persistent volume before pushing code that triggers deployment.
+   Keep the existing SQLite path and mount path; do not replace the database with a local file.
+2. Use the existing build configuration. Set the start command to:
+   `sh -c 'python -m backend.cli init-db && exec python -m uvicorn backend.main:app --host 0.0.0.0 --port "$PORT"'`.
+   Do not put SQLite migrations in Railway Pre-deploy: that container has no mounted volume.
+3. Keep `SERVICEHUB_DATABASE_URL` pointing to the existing volume file, set
+   `SERVICEHUB_COOKIE_SECURE=true`, and set `SERVICEHUB_ALLOWED_HOSTS` to the JSON list of your
+   actual public hostname(s). Keep `SERVICEHUB_DEMO_LOGIN_ENABLED=false` during provisioning.
+4. Deploy the reviewed commit. Verify `/api/v1/health`, the migration logs and existing records,
+   including repair assignments, comment authors, financial actors and session preservation.
+5. Open `railway ssh` for the intended project, environment and service. In its project directory
+   run `python -m backend.cli create-viewer`. Enter `viewer@example.com`, a display name and a
+   new private password interactively. This requires an existing fictional seeded database;
+   do not mark a real database as demo or reseed it to bypass the restriction.
+6. Set `SERVICEHUB_DEMO_VIEWER_EMAIL=viewer@example.com`, then
+   `SERVICEHUB_DEMO_LOGIN_ENABLED=true`, and apply the variable changes/redeploy.
+7. In a private browser session check Explore demo, the viewer role, all read views and PDF,
+   rejected writes/password changes and logout. Check normal administrator and technician login.
+   To stop new demo logins set the flag to false. Disable the viewer account to revoke its access.
+
+Railway references: https://docs.railway.com/volumes/backups,
+https://docs.railway.com/deployments/pre-deploy-command, https://docs.railway.com/cli/ssh.

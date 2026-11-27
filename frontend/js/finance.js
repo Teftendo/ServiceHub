@@ -106,6 +106,7 @@ export function financeViews(context) {
     toast,
     fail,
     isCurrent,
+    readOnly,
   } = context;
   const currency = settings.currency;
   let sequence = 0,
@@ -415,13 +416,15 @@ export function financeViews(context) {
       heading(
         "Invoices",
         "Draft, issued and settled repair invoices.",
-        '<button id="new-invoice" class="button primary">New invoice</button>',
+        readOnly
+          ? ""
+          : '<button id="new-invoice" class="button primary">New invoice</button>',
       ) +
       `<form id="invoice-filter" class="toolbar"><label>Search<input name="q" value="${esc(invoiceFilter.q)}" maxlength="100" placeholder="Invoice or repair reference"></label><label>Status<select name="state"><option value="">All states</option>${choices({ draft: "Draft", issued: "Issued / paid", cancelled: "Cancelled" }, invoiceFilter.state)}</select></label><button class="button secondary" type="submit">Apply</button><button class="button secondary" type="reset">Reset</button></form>` +
       `<section class="table-panel"><div class="table-scroll"><table><thead><tr><th>Invoice</th><th>Customer</th><th>Issued</th><th>Due</th><th>Status</th><th>Total</th><th>Balance</th><th></th></tr></thead><tbody>${data.items.map((row) => `<tr><td>${esc(row.number)}</td><td>${esc(row.customer_snapshot.name)}</td><td>${row.issued_at ? esc(date(row.issued_at)) : "—"}</td><td>${row.due_at ? esc(date(row.due_at)) : "—"}</td><td>${status(row.status)}</td><td>${esc(money(row.total_cents, currency))}</td><td>${esc(money(row.balance_cents, currency))}</td><td><a class="table-link" href="/staff/invoices/${row.id}">Open</a></td></tr>`).join("") || '<tr><td colspan="8" class="empty">No invoices match this view.</td></tr>'}</tbody></table></div></section>${pagination(data, "invoice-previous", "invoice-next", "invoices")}`;
     content
       .querySelector("#new-invoice")
-      .addEventListener("click", () => invoiceDialog());
+      ?.addEventListener("click", () => invoiceDialog());
     const form = content.querySelector("#invoice-filter");
     form.addEventListener("submit", (event) => {
       event.preventDefault();
@@ -450,15 +453,15 @@ export function financeViews(context) {
     const history = await api(
       `/finances/payments?repair_id=${row.repair_id}&page_size=50`,
     );
-    const editable = row.state === "draft";
+    const editable = !readOnly && row.state === "draft";
     content.innerHTML =
       heading(
         esc(row.number),
         `Repair #${row.repair_id} · ${statusLabels[row.status]}`,
         '<a class="button secondary" href="/staff#invoices">Back to invoices</a>',
       ) +
-      `<section class="panel invoice-preview"><div class="invoice-head"><div><p class="eyebrow">${row.workshop_snapshot.is_demo ? "PORTFOLIO DEMO · FICTIONAL DATA" : "INVOICE"}</p><h2>${esc(row.workshop_snapshot.name)}</h2><p class="muted small">${esc(row.workshop_snapshot.address)}<br>${esc(row.workshop_snapshot.email)}<br>${esc(row.workshop_snapshot.phone)}</p></div><div class="invoice-head-right">${status(row.status)}<p>Issued: ${row.issued_at ? esc(date(row.issued_at)) : "Draft"}<br>Due: ${esc(date(row.due_at))}</p></div></div><div class="invoice-customer"><strong>Bill to</strong><p>${esc(row.customer_snapshot.name)}<br>${esc(row.customer_snapshot.email)}<br>${esc(row.customer_snapshot.phone)}</p></div><div class="table-scroll"><table><thead><tr><th>Description</th><th>Qty</th><th>Unit</th><th>Total</th></tr></thead><tbody>${row.lines.map((line) => `<tr><td>${esc(line.description)}</td><td>${line.quantity}</td><td>${esc(money(line.unit_price_cents, row.currency))}</td><td>${esc(money(line.unit_price_cents * line.quantity, row.currency))}</td></tr>`).join("")}</tbody></table></div><div class="invoice-totals"><p><span>Subtotal</span><strong>${esc(money(row.subtotal_cents, row.currency))}</strong></p><p><span>Discount</span><strong>${esc(money(row.discount_cents, row.currency))}</strong></p><p><span>Tax (${(row.tax_rate_bps / 100).toFixed(2)}%)</span><strong>${esc(money(row.tax_cents, row.currency))}</strong></p><p class="grand-total"><span>Total</span><strong>${esc(money(row.total_cents, row.currency))}</strong></p><p><span>Paid</span><strong>${esc(money(row.paid_cents, row.currency))}</strong></p><p><span>Balance</span><strong>${esc(money(row.balance_cents, row.currency))}</strong></p></div><div class="actions invoice-actions"><a class="button secondary small-button" href="/api/v1/finances/invoices/${id}/pdf">Download PDF</a>${editable ? '<button id="edit-invoice" class="button secondary small-button">Edit draft</button><button id="refresh-invoice" class="button secondary small-button">Refresh lines</button><button id="issue-invoice" class="button primary small-button">Issue invoice</button>' : ""}${row.state !== "cancelled" ? '<button id="cancel-invoice" class="button secondary small-button">Cancel invoice</button>' : ""}${row.state === "issued" ? '<button id="invoice-payment" class="button primary small-button">Record payment</button><button id="invoice-refund" class="button secondary small-button">Refund</button>' : ""}</div></section>` +
-      `<section class="table-panel"><div class="table-heading"><h2>Payment history</h2></div><div class="table-scroll"><table><thead><tr><th>Date</th><th>Type</th><th>Amount</th><th>Method</th><th>Employee</th><th></th></tr></thead><tbody>${history.items.map((item) => `<tr><td>${esc(dateTime(item.created_at))}</td><td>${esc(item.kind.replaceAll("_", " "))}</td><td>${esc(money(item.amount_cents, row.currency))}</td><td>${esc(paymentMethods[item.method])}</td><td>${esc(item.actor)}</td><td>${["received", "correction_replacement"].includes(item.kind) && !item.is_corrected ? `<button class="table-link" data-correct="${item.id}">Correct</button>` : ""}</td></tr>`).join("") || '<tr><td colspan="6" class="empty">No payments recorded.</td></tr>'}</tbody></table></div></section>`;
+      `<section class="panel invoice-preview"><div class="invoice-head"><div><p class="eyebrow">${row.workshop_snapshot.is_demo ? "PORTFOLIO DEMO · FICTIONAL DATA" : "INVOICE"}</p><h2>${esc(row.workshop_snapshot.name)}</h2><p class="muted small">${esc(row.workshop_snapshot.address)}<br>${esc(row.workshop_snapshot.email)}<br>${esc(row.workshop_snapshot.phone)}</p></div><div class="invoice-head-right">${status(row.status)}<p>Issued: ${row.issued_at ? esc(date(row.issued_at)) : "Draft"}<br>Due: ${esc(date(row.due_at))}</p></div></div><div class="invoice-customer"><strong>Bill to</strong><p>${esc(row.customer_snapshot.name)}<br>${esc(row.customer_snapshot.email)}<br>${esc(row.customer_snapshot.phone)}</p></div><div class="table-scroll"><table><thead><tr><th>Description</th><th>Qty</th><th>Unit</th><th>Total</th></tr></thead><tbody>${row.lines.map((line) => `<tr><td>${esc(line.description)}</td><td>${line.quantity}</td><td>${esc(money(line.unit_price_cents, row.currency))}</td><td>${esc(money(line.unit_price_cents * line.quantity, row.currency))}</td></tr>`).join("")}</tbody></table></div><div class="invoice-totals"><p><span>Subtotal</span><strong>${esc(money(row.subtotal_cents, row.currency))}</strong></p><p><span>Discount</span><strong>${esc(money(row.discount_cents, row.currency))}</strong></p><p><span>Tax (${(row.tax_rate_bps / 100).toFixed(2)}%)</span><strong>${esc(money(row.tax_cents, row.currency))}</strong></p><p class="grand-total"><span>Total</span><strong>${esc(money(row.total_cents, row.currency))}</strong></p><p><span>Paid</span><strong>${esc(money(row.paid_cents, row.currency))}</strong></p><p><span>Balance</span><strong>${esc(money(row.balance_cents, row.currency))}</strong></p></div><div class="actions invoice-actions"><a class="button secondary small-button" href="/api/v1/finances/invoices/${id}/pdf">Download PDF</a>${editable ? '<button id="edit-invoice" class="button secondary small-button">Edit draft</button><button id="refresh-invoice" class="button secondary small-button">Refresh lines</button><button id="issue-invoice" class="button primary small-button">Issue invoice</button>' : ""}${!readOnly && row.state !== "cancelled" ? '<button id="cancel-invoice" class="button secondary small-button">Cancel invoice</button>' : ""}${!readOnly && row.state === "issued" ? '<button id="invoice-payment" class="button primary small-button">Record payment</button><button id="invoice-refund" class="button secondary small-button">Refund</button>' : ""}</div></section>` +
+      `<section class="table-panel"><div class="table-heading"><h2>Payment history</h2></div><div class="table-scroll"><table><thead><tr><th>Date</th><th>Type</th><th>Amount</th><th>Method</th><th>Employee</th><th></th></tr></thead><tbody>${history.items.map((item) => `<tr><td>${esc(dateTime(item.created_at))}</td><td>${esc(item.kind.replaceAll("_", " "))}</td><td>${esc(money(item.amount_cents, row.currency))}</td><td>${esc(paymentMethods[item.method])}</td><td>${esc(item.actor)}</td><td>${!readOnly && ["received", "correction_replacement"].includes(item.kind) && !item.is_corrected ? `<button class="table-link" data-correct="${item.id}">Correct</button>` : ""}</td></tr>`).join("") || '<tr><td colspan="6" class="empty">No payments recorded.</td></tr>'}</tbody></table></div></section>`;
     const mutate = async (action) => {
       try {
         await api(`/finances/invoices/${id}/${action}`, {
@@ -527,25 +530,25 @@ export function financeViews(context) {
       api(`/finances/repairs/${repair.id}/balance`),
       api(`/finances/payments?repair_id=${repair.id}&page_size=5`),
     ]);
-    target.innerHTML = `<div class="table-heading"><h3>Finances</h3>${balance.invoice_id ? `<a class="table-link" href="/staff/invoices/${balance.invoice_id}">Open invoice</a>` : `<button id="repair-invoice" class="table-link">Create invoice</button>`}</div><div class="finance-pair"><span>Order balance</span><strong>${esc(money(balance.balance_cents, currency))}</strong></div><div class="finance-pair"><span>Recorded payments</span><strong>${esc(money(balance.paid_cents, currency))}</strong></div><div class="finance-pair"><span>Labor cost</span><strong>${esc(money(repair.labor_cost_cents, currency))}</strong></div><div class="actions"><button id="repair-payment" class="button secondary small-button">Record payment</button><button id="repair-refund" class="button secondary small-button">Refund</button><button id="repair-labor-cost" class="button secondary small-button">Set labor cost</button></div><p class="tiny muted">${history.total} recorded payment entries.</p>`;
+    target.innerHTML = `<div class="table-heading"><h3>Finances</h3>${balance.invoice_id ? `<a class="table-link" href="/staff/invoices/${balance.invoice_id}">Open invoice</a>` : readOnly ? "" : `<button id="repair-invoice" class="table-link">Create invoice</button>`}</div><div class="finance-pair"><span>Order balance</span><strong>${esc(money(balance.balance_cents, currency))}</strong></div><div class="finance-pair"><span>Recorded payments</span><strong>${esc(money(balance.paid_cents, currency))}</strong></div><div class="finance-pair"><span>Labor cost</span><strong>${esc(money(repair.labor_cost_cents, currency))}</strong></div>${readOnly ? "" : '<div class="actions"><button id="repair-payment" class="button secondary small-button">Record payment</button><button id="repair-refund" class="button secondary small-button">Refund</button><button id="repair-labor-cost" class="button secondary small-button">Set labor cost</button></div>'}<p class="tiny muted">${history.total} recorded payment entries.</p>`;
     target
       .querySelector("#repair-invoice")
       ?.addEventListener("click", () => invoiceDialog(repair.id));
     target
       .querySelector("#repair-payment")
-      .addEventListener("click", () =>
+      ?.addEventListener("click", () =>
         paymentDialog("receipt", repair.id, null, () =>
           renderRepairFinance(repair, target),
         ),
       );
     target
       .querySelector("#repair-refund")
-      .addEventListener("click", () =>
+      ?.addEventListener("click", () =>
         paymentDialog("refund", repair.id, null, () =>
           renderRepairFinance(repair, target),
         ),
       );
-    target.querySelector("#repair-labor-cost").addEventListener("click", () => {
+    target.querySelector("#repair-labor-cost")?.addEventListener("click", () => {
       openDialog(
         "Labor cost",
         `<form id="labor-cost-form" method="post"><label>Internal labor cost (${esc(currency)})<input name="amount" inputmode="decimal" value="${priceInput(repair.labor_cost_cents)}" required></label><p id="finance-form-message" class="form-message" role="status"></p><button class="button primary" type="submit">Save labor cost</button></form>`,

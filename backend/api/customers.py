@@ -5,7 +5,7 @@ from typing import Literal
 from fastapi import APIRouter, Query
 from sqlalchemy import func, select
 
-from backend.api.dependencies import DB, Admin
+from backend.api.dependencies import DB, Admin, Read
 from backend.models import Customer, Repair
 from backend.repositories.customers import customer_query, get_customer
 from backend.repositories.repairs import repair_query
@@ -19,7 +19,7 @@ router = APIRouter(prefix="/customers", tags=["Customers"])
 @router.get("")
 def customers(
     db: DB,
-    auth: Admin,
+    auth: Read,
     q: str = Query(default="", max_length=100),
     sort: Literal["name", "newest", "oldest"] = "name",
     page: int = Query(default=1, ge=1, le=1000000),
@@ -66,7 +66,7 @@ def create(data: CustomerInput, db: DB, auth: Admin):
 
 
 @router.get("/{customer_id}")
-def detail(customer_id: int, db: DB, auth: Admin):
+def detail(customer_id: int, db: DB, auth: Read):
     customer = get_customer(db, customer_id)
     counts = dict(
         db.execute(
@@ -94,7 +94,7 @@ def update(customer_id: int, data: CustomerUpdate, db: DB, auth: Admin):
 def history(
     customer_id: int,
     db: DB,
-    auth: Admin,
+    auth: Read,
     page: int = Query(default=1, ge=1, le=1000000),
     page_size: int = Query(default=10, ge=1, le=50),
 ):

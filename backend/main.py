@@ -36,7 +36,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
                     raise RuntimeError(
                         "Initialize the database: python -m backend.cli init-db"
                     ) from error
-                if revision != "0004_finance" or initialized != 1:
+                if revision != "0005_viewer" or initialized != 1:
                     raise RuntimeError("Upgrade the database: python -m backend.cli init-db")
             yield
         finally:
@@ -75,7 +75,8 @@ def create_app(settings: Settings | None = None) -> FastAPI:
                         }
                     )
                 if (
-                    path not in {"/api/v1/auth/login", "/api/v1/public/requests"}
+                    path
+                    not in {"/api/v1/auth/login", "/api/v1/auth/demo", "/api/v1/public/requests"}
                     and "X-CSRF-Token" not in names
                 ):
                     parameters.append(

@@ -94,6 +94,7 @@ async def security_headers(request: Request, call_next):
             600,
         ),
     }
+    limits[("POST", "/api/v1/auth/demo")] = limits[("POST", "/api/v1/auth/login")]
     rule = limits.get((request.method, request.url.path))
     if rule:
         scope, count, window = rule

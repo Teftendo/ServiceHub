@@ -6,7 +6,7 @@ from uuid import UUID
 from pydantic import BaseModel, ConfigDict, EmailStr, Field, StringConstraints, model_validator
 
 Category = Literal["smartphone", "computer", "laptop", "console", "electronics"]
-Role = Literal["admin", "technician"]
+Role = Literal["admin", "technician", "viewer"]
 Status = Literal[
     "received",
     "diagnosing",

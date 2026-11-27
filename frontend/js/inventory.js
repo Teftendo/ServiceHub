@@ -56,6 +56,7 @@ export function inventoryViews(context) {
     toast,
     fail,
     isCurrent,
+    readOnly,
   } = context;
   const currency = settings.currency;
   let partFilters = blankParts(),
@@ -145,13 +146,15 @@ export function inventoryViews(context) {
       heading(
         "Inventory",
         `${summary.total_skus} SKUs · ${summary.reserved_units} reserved units`,
-        '<button class="button primary" id="new-part">Add part</button>',
+        readOnly
+          ? ""
+          : '<button class="button primary" id="new-part">Add part</button>',
       ) +
       `<dl class="metrics"><div class="metric"><dt>Units on hand</dt><dd>${summary.total_units}</dd></div><div class="metric"><dt>Stock value</dt><dd class="money-metric">${esc(money(summary.stock_value_cents, currency))}</dd></div><div class="metric"><dt>Low stock</dt><dd>${summary.low_stock}</dd></div><div class="metric"><dt>Out of stock</dt><dd>${summary.out_of_stock}</dd></div></dl>
       <form class="toolbar" id="parts-filters"><label class="search-field">Search<input name="q" maxlength="100" value="${esc(partFilters.q)}" placeholder="SKU, part or compatible model"></label><label>Category<select name="category">${optionsHtml(categories, partFilters.category, "All devices")}</select></label><label>Availability<select name="availability">${optionsHtml({ in_stock: "In stock", low: "Low stock", out: "Out of stock" }, partFilters.availability, "All levels")}</select></label><label>Records<select name="active">${optionsHtml(activeOptions, partFilters.active)}</select></label><label>Supplier<select name="supplier_id">${supplierChoices(suppliers, partFilters.supplier_id).replace("No supplier", "All suppliers")}</select></label><label>Sort by<select name="sort">${optionsHtml(sortOptions, partFilters.sort)}</select></label><button class="button secondary" type="submit">Apply</button><button class="button secondary" type="reset">Reset</button></form><p class="form-message" id="inventory-message" role="status"></p><section class="table-panel">${partsTable(data.items, currency)}</section>${paging(data, renderInventory, "parts", "parts")}`;
     content
       .querySelector("#new-part")
-      .addEventListener("click", () => partEditor().catch(fail));
+      ?.addEventListener("click", () => partEditor().catch(fail));
     bindFilters(
       "parts-filters",
       (values) => {
@@ -261,20 +264,20 @@ export function inventoryViews(context) {
         esc(part.sku),
         '<a class="button secondary" href="/staff#inventory">Back to inventory</a>',
       ) +
-      `<section class="panel inventory-profile"><div><p>${availabilityBadge(part)}</p><p class="preserve-lines">${esc(part.description || "No description added.")}</p><p class="small muted">${esc(categories[part.category])} · ${esc(part.compatible_models.join(", ") || "No compatible models recorded")}</p><p class="small">Supplier: ${part.supplier ? `<a class="inline-link" href="/staff/suppliers/${part.supplier.id}">${esc(part.supplier.name)}</a>` : "—"}</p></div><div class="actions"><button class="button secondary" id="edit-part">Edit part</button><button class="button secondary" id="archive-part">${part.is_active ? "Archive" : "Restore"}</button><button class="button primary" id="stock-movement">Record movement</button></div></section><dl class="metrics"><div class="metric"><dt>On hand / reserved</dt><dd>${part.on_hand} / ${part.reserved}</dd></div><div class="metric"><dt>Available / minimum</dt><dd>${part.available} / ${part.minimum_stock}</dd></div><div class="metric"><dt>Purchase price</dt><dd>${esc(money(part.purchase_price_cents, currency))}</dd></div><div class="metric"><dt>Sale price</dt><dd>${esc(money(part.sale_price_cents, currency))}</dd></div></dl><section class="table-panel"><div class="table-heading"><h2>Stock history</h2></div>${movementsTable(movements.items, currency)}</section>${paging(movements, (p) => renderPart(id, p), "part-history", "movements")}`;
+      `<section class="panel inventory-profile"><div><p>${availabilityBadge(part)}</p><p class="preserve-lines">${esc(part.description || "No description added.")}</p><p class="small muted">${esc(categories[part.category])} · ${esc(part.compatible_models.join(", ") || "No compatible models recorded")}</p><p class="small">Supplier: ${part.supplier ? `<a class="inline-link" href="/staff/suppliers/${part.supplier.id}">${esc(part.supplier.name)}</a>` : "—"}</p></div>${readOnly ? "" : `<div class="actions"><button class="button secondary" id="edit-part">Edit part</button><button class="button secondary" id="archive-part">${part.is_active ? "Archive" : "Restore"}</button><button class="button primary" id="stock-movement">Record movement</button></div>`}</section><dl class="metrics"><div class="metric"><dt>On hand / reserved</dt><dd>${part.on_hand} / ${part.reserved}</dd></div><div class="metric"><dt>Available / minimum</dt><dd>${part.available} / ${part.minimum_stock}</dd></div><div class="metric"><dt>Purchase price</dt><dd>${esc(money(part.purchase_price_cents, currency))}</dd></div><div class="metric"><dt>Sale price</dt><dd>${esc(money(part.sale_price_cents, currency))}</dd></div></dl><section class="table-panel"><div class="table-heading"><h2>Stock history</h2></div>${movementsTable(movements.items, currency)}</section>${paging(movements, (p) => renderPart(id, p), "part-history", "movements")}`;
     content
       .querySelector("#edit-part")
-      .addEventListener("click", () =>
+      ?.addEventListener("click", () =>
         partEditor(part, () => renderPart(id, page)).catch(fail),
       );
     content
       .querySelector("#stock-movement")
-      .addEventListener("click", () =>
+      ?.addEventListener("click", () =>
         stockEditor(part, () => renderPart(id)).catch(fail),
       );
     content
       .querySelector("#archive-part")
-      .addEventListener("click", async (event) => {
+      ?.addEventListener("click", async (event) => {
         event.target.disabled = true;
         try {
           await api(`/inventory/parts/${id}`, {
@@ -357,12 +360,14 @@ export function inventoryViews(context) {
       heading(
         "Suppliers",
         "Contacts, supplied parts and delivery history.",
-        '<button class="button primary" id="new-supplier">Add supplier</button>',
+        readOnly
+          ? ""
+          : '<button class="button primary" id="new-supplier">Add supplier</button>',
       ) +
       `<form class="toolbar" id="supplier-filters"><label class="search-field">Search<input name="q" maxlength="100" value="${esc(supplierFilters.q)}" placeholder="Name, contact or email"></label><label>Records<select name="active">${optionsHtml(activeOptions, supplierFilters.active)}</select></label><label>Sort by<select name="sort">${optionsHtml({ name: "Name", newest: "Newest first" }, supplierFilters.sort)}</select></label><button class="button secondary" type="submit">Apply</button><button class="button secondary" type="reset">Reset</button></form><p id="inventory-message" class="form-message" role="status"></p><section class="table-panel"><div class="table-scroll"><table><thead><tr><th>Supplier</th><th>Contact</th><th>Email / phone</th><th>Records</th><th></th></tr></thead><tbody>${data.items.map((row) => `<tr><td>${esc(row.name)}</td><td>${esc(row.contact_name || "—")}</td><td>${esc(row.email || "—")}<small>${esc(row.phone)}</small></td><td>${row.is_active ? "Active" : "Archived"}</td><td><a class="table-link" href="/staff/suppliers/${row.id}">Open</a></td></tr>`).join("") || '<tr><td class="empty" colspan="5">No suppliers match this view.</td></tr>'}</tbody></table></div></section>${paging(data, renderSuppliers, "suppliers", "suppliers")}`;
     content
       .querySelector("#new-supplier")
-      .addEventListener("click", () => supplierEditor());
+      ?.addEventListener("click", () => supplierEditor());
     bindFilters(
       "supplier-filters",
       (values) => {
@@ -393,10 +398,10 @@ export function inventoryViews(context) {
         supplier.is_active ? "Supplier" : "Archived supplier",
         '<a class="button secondary" href="/staff#suppliers">Back to suppliers</a>',
       ) +
-      `<section class="panel inventory-profile"><div><p>${esc(supplier.contact_name || "No contact person")}</p><p>${supplier.email ? `<a class="inline-link" href="mailto:${esc(supplier.email)}">${esc(supplier.email)}</a>` : ""}${supplier.phone ? `<br>${esc(supplier.phone)}` : ""}</p><p class="small muted preserve-lines">${esc(supplier.address)}</p><p class="small preserve-lines">${esc(supplier.notes)}</p></div><button class="button secondary" id="edit-supplier">Edit supplier</button></section><section class="table-panel"><div class="table-heading"><h2>Supplied parts</h2><span class="tiny muted">${supplier.part_count} SKUs</span></div>${partsTable(parts.items, currency)}</section>${paging(parts, (p) => renderSupplier(id, p, receiptsPage), "supplier-parts", "parts")}<section class="table-panel"><div class="table-heading"><h2>Delivery history</h2></div>${movementsTable(receipts.items, currency)}</section>${paging(receipts, (p) => renderSupplier(id, partsPage, p), "supplier-receipts", "deliveries")}`;
+      `<section class="panel inventory-profile"><div><p>${esc(supplier.contact_name || "No contact person")}</p><p>${supplier.email ? `<a class="inline-link" href="mailto:${esc(supplier.email)}">${esc(supplier.email)}</a>` : ""}${supplier.phone ? `<br>${esc(supplier.phone)}` : ""}</p><p class="small muted preserve-lines">${esc(supplier.address)}</p><p class="small preserve-lines">${esc(supplier.notes)}</p></div>${readOnly ? "" : '<button class="button secondary" id="edit-supplier">Edit supplier</button>'}</section><section class="table-panel"><div class="table-heading"><h2>Supplied parts</h2><span class="tiny muted">${supplier.part_count} SKUs</span></div>${partsTable(parts.items, currency)}</section>${paging(parts, (p) => renderSupplier(id, p, receiptsPage), "supplier-parts", "parts")}<section class="table-panel"><div class="table-heading"><h2>Delivery history</h2></div>${movementsTable(receipts.items, currency)}</section>${paging(receipts, (p) => renderSupplier(id, partsPage, p), "supplier-receipts", "deliveries")}`;
     content
       .querySelector("#edit-supplier")
-      .addEventListener("click", () =>
+      ?.addEventListener("click", () =>
         supplierEditor(supplier, () =>
           renderSupplier(id, partsPage, receiptsPage),
         ),

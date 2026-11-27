@@ -12,7 +12,7 @@ from fastapi.responses import Response
 from sqlalchemy import func, select
 from sqlalchemy.orm import joinedload, selectinload
 
-from backend.api.dependencies import DB, Admin
+from backend.api.dependencies import DB, Admin, Read
 from backend.models import (
     Expense,
     ExpenseChange,
@@ -83,7 +83,7 @@ def expense_query(start=None, end=None, category=None, supplier_id=None, q=""):
 @router.get("/dashboard")
 def dashboard(
     db: DB,
-    auth: Admin,
+    auth: Read,
     start: int | None = Query(default=None, ge=946684800),
     end: int | None = Query(default=None, le=4102444800),
 ):
@@ -180,7 +180,7 @@ def dashboard(
 @router.get("/payments")
 def payments(
     db: DB,
-    auth: Admin,
+    auth: Read,
     repair_id: int | None = Query(default=None, gt=0),
     page: int = Query(default=1, ge=1),
     page_size: int = Query(default=20, ge=1, le=50),
@@ -228,7 +228,7 @@ def correct(payment_id: int, data: CorrectionInput, db: DB, auth: Admin):
 
 
 @router.get("/repairs/{repair_id}/balance")
-def repair_balance(repair_id: int, db: DB, auth: Admin):
+def repair_balance(repair_id: int, db: DB, auth: Read):
     repair = get_repair(db, repair_id, auth.user)
     invoice = invoice_for_repair(db, repair_id)
     due = (
@@ -274,7 +274,7 @@ def labor_cost(repair_id: int, data: LaborCostInput, db: DB, auth: Admin):
 @router.get("/expenses")
 def expenses(
     db: DB,
-    auth: Admin,
+    auth: Read,
     q: str = Query(default="", max_length=100),
     category: Literal["parts_purchase", "rent", "equipment", "transport", "other"] | None = None,
     supplier_id: int | None = Query(default=None, gt=0),
@@ -313,7 +313,7 @@ def create_expense(data: ExpenseInput, db: DB, auth: Admin):
 
 
 @router.get("/expenses/{expense_id}")
-def expense_detail(expense_id: int, db: DB, auth: Admin):
+def expense_detail(expense_id: int, db: DB, auth: Read):
     row = db.scalar(
         select(Expense)
         .where(Expense.id == expense_id)
@@ -336,7 +336,7 @@ def update_expense(expense_id: int, data: ExpenseUpdate, db: DB, auth: Admin):
 @router.get("/invoices")
 def invoices(
     db: DB,
-    auth: Admin,
+    auth: Read,
     q: str = Query(default="", max_length=100),
     state: Literal["draft", "issued", "cancelled"] | None = None,
     page: int = Query(default=1, ge=1),
@@ -368,7 +368,7 @@ def create_bill(data: InvoiceInput, db: DB, auth: Admin):
 
 
 @router.get("/invoices/{invoice_id}")
-def invoice_detail(invoice_id: int, db: DB, auth: Admin):
+def invoice_detail(invoice_id: int, db: DB, auth: Read):
     return invoice_view(db, get_invoice(db, invoice_id))
 
 
@@ -397,7 +397,7 @@ def cancel_bill(invoice_id: int, data: InvoiceVersion, db: DB, auth: Admin):
 
 
 @router.get("/invoices/{invoice_id}/pdf")
-def invoice_pdf(invoice_id: int, db: DB, auth: Admin):
+def invoice_pdf(invoice_id: int, db: DB, auth: Read):
     from backend.services.invoice_pdf import render_invoice_pdf
 
     row = get_invoice(db, invoice_id)
@@ -424,7 +424,7 @@ def safe_csv(value):
 @router.get("/export.csv")
 def export_csv(
     db: DB,
-    auth: Admin,
+    auth: Read,
     kind: Literal["payments", "expenses", "invoices"],
     start: int | None = Query(default=None, ge=946684800),
     end: int | None = Query(default=None, le=4102444800),

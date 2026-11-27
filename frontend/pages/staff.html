@@ -122,17 +122,19 @@
               href="/staff#customers"
               data-view="customers"
               data-admin
+              data-viewer
               class="side-link"
               hidden
               ><svg aria-hidden="true"><use href="#i-users" /></svg>Customers</a
             >
           </div>
-          <div class="side-group" data-admin hidden>
+          <div class="side-group" data-admin data-viewer hidden>
             <p>Inventory</p>
             <a
               href="/staff#inventory"
               data-view="inventory"
               data-admin
+              data-viewer
               class="side-link"
               hidden
               ><svg aria-hidden="true"><use href="#i-package" /></svg>Parts</a
@@ -154,12 +156,13 @@
               ><svg aria-hidden="true"><use href="#i-truck" /></svg>Suppliers</a
             >
           </div>
-          <div class="side-group" data-admin hidden>
+          <div class="side-group" data-admin data-viewer hidden>
             <p>Finances</p>
             <a
               href="/staff#finances"
               data-view="finances"
               data-admin
+              data-viewer
               class="side-link"
               hidden
               ><svg aria-hidden="true"><use href="#i-chart" /></svg>Finances</a
@@ -185,12 +188,13 @@
               href="/staff#invoices"
               data-view="invoices"
               data-admin
+              data-viewer
               class="side-link"
               hidden
               ><svg aria-hidden="true"><use href="#i-file" /></svg>Invoices</a
             >
           </div>
-          <div class="side-group">
+          <div class="side-group" data-no-viewer>
             <p>Management</p>
             <a
               href="/staff#services"

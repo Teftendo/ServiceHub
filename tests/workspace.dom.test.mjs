@@ -195,6 +195,55 @@ test("existing workspace boots with live counts, activity chart and customer nav
   );
 });
 
+test("viewer navigation and repair details expose no write actions", async () => {
+  const html = await readFile(
+    new URL("../frontend/pages/staff.html", import.meta.url),
+    "utf8",
+  );
+  const viewer = { ...user, id: 9, name: "Demo Viewer", role: "viewer" };
+  const ctx = mount("/staff", html);
+  mockFetch((path) => {
+    if (path === "/auth/me") return { user: viewer, csrf_token: "fixture-csrf" };
+    if (path === "/public/settings") return { ...settings, is_demo: true };
+    if (path === "/assignees") return [];
+    if (path === "/dashboard")
+      return {
+        total_repairs: 1,
+        active_repairs: 1,
+        new_repairs: 1,
+        completed_repairs: 0,
+        ready_repairs: 0,
+        statuses: { received: 1 },
+        recent: [],
+        activity: [],
+      };
+    throw new Error(path);
+  });
+  await import(`../frontend/js/staff.js?case=${crypto.randomUUID()}`);
+  for (const view of ["customers", "inventory", "finances", "invoices"])
+    assert.equal(document.querySelector(`[data-view="${view}"]`).hidden, false);
+  assert.equal(document.querySelector('[data-view="team"]').hidden, true);
+  assert.equal(document.querySelector("[data-no-viewer]").hidden, true);
+  assert.equal(document.querySelector("#overview-new-repair"), null);
+  assert.equal(document.querySelector("#workspace-role").textContent, "Viewer");
+
+  ctx.user = viewer;
+  ctx.readOnly = true;
+  ctx.finance = { renderRepairFinance: async () => {} };
+  mockFetch(() => repair());
+  await repairPage(ctx, 1);
+  for (const selector of [
+    "#status-form",
+    "#notes-form",
+    "#comment-form",
+    "#item-form",
+    "#reserve-part",
+    "#replace-link",
+    "#edit-order",
+  ])
+    assert.equal(document.querySelector(selector), null, selector);
+});
+
 test("technician page preserves the assigned employee when saving notes after status changes", async () => {
   const ctx = mount("/staff/repairs/1");
   ctx.user = { ...user, id: 2, role: "technician" };
@@ -706,3 +755,27 @@ test("issued invoice removes quote editing and part reservation controls", async
   );
   assert.ok(ctx.content.querySelector("#comment-form"));
 });
+
+for (const enabled of [false, true]) {
+  test(`demo entry availability ${enabled} and passwordless navigation`, async () => {
+    const html = await readFile(new URL("../frontend/pages/login.html", import.meta.url), "utf8");
+    const ctx = mount("/login", html);
+    const calls = mockFetch((path, method) => {
+      if (path === "/public/settings") return settings;
+      if (path === "/auth/demo" && method === "GET") return { enabled };
+      if (path === "/auth/demo" && method === "POST") return { user: { role: "viewer" } };
+      throw new Error(path);
+    });
+    await import(`../frontend/js/login.js?case=${crypto.randomUUID()}`);
+    await delay(20);
+    assert.equal(document.querySelector("#demo-form").hidden, !enabled);
+    if (enabled) {
+      document.querySelector("#demo-button").click();
+      await waitFor(() => ctx.navigation.includes("/staff"));
+      const request = calls.find((call) => call.options.method === "POST");
+      assert.equal(request.path, "/auth/demo");
+      assert.deepEqual(request.body, {});
+      assert.equal(request.options.headers["X-ServiceHub-Request"], "1");
+    }
+  });
+}

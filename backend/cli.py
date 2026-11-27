@@ -11,7 +11,7 @@ from sqlalchemy import func, select
 from backend.core.config import PROJECT_ROOT, Settings
 from backend.core.security import hash_password
 from backend.database import Database
-from backend.models import User
+from backend.models import User, WorkshopSettings
 from backend.schemas.domain import UserCreate
 from backend.services.repairs import audit
 
@@ -36,6 +36,7 @@ def main():
         choices=[
             "init-db",
             "create-admin",
+            "create-viewer",
             "reset-password",
             "seed-demo",
             "seed-inventory",
@@ -83,6 +84,32 @@ def main():
                     audit(db, None, "auth.password_reset", "user", person.id)
                     db.commit()
                     print("Password updated; previous sessions revoked.")
+                    return
+                if args.command == "create-viewer":
+                    settings = db.get(WorkshopSettings, 1)
+                    if not settings.is_demo:
+                        raise ValueError("Viewer accounts can be created only for a demo database.")
+                    if not email.endswith("@example.com"):
+                        raise ValueError("Use a fictional example.com email for the demo viewer.")
+                    if db.scalar(select(User).where(User.email == email)):
+                        raise ValueError("An employee with that email already exists.")
+                    data = UserCreate(
+                        email=email,
+                        name=input("Full name: "),
+                        role="viewer",
+                        password=read_password(),
+                    )
+                    person = User(
+                        email=str(data.email).lower(),
+                        name=data.name,
+                        role="viewer",
+                        password_hash=hash_password(data.password),
+                    )
+                    db.add(person)
+                    db.flush()
+                    audit(db, None, "user.viewer_created", "user", person.id)
+                    db.commit()
+                    print("Read-only demo viewer created. Sign in at /login.")
                     return
                 if db.scalar(select(func.count()).select_from(User).where(User.role == "admin")):
                     raise ValueError(

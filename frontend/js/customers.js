@@ -11,6 +11,7 @@ export function customerViews(context) {
     fail,
     isCurrent,
     newRepair,
+    readOnly,
   } = context;
   let page = 1,
     query = "",
@@ -48,12 +49,14 @@ export function customerViews(context) {
       heading(
         "Customers",
         "Contact details and repair history.",
-        '<button id="add-customer" class="button primary">Add customer</button>',
+        readOnly
+          ? ""
+          : '<button id="add-customer" class="button primary">Add customer</button>',
       ) +
       `<form id="customer-filters" class="toolbar"><label class="search-field">Search<input name="q" maxlength="100" value="${esc(query)}" placeholder="Name, email or phone"></label><label>Sort by<select name="sort"><option value="name" ${sort === "name" ? "selected" : ""}>Name</option><option value="newest" ${sort === "newest" ? "selected" : ""}>Newest first</option><option value="oldest" ${sort === "oldest" ? "selected" : ""}>Oldest first</option></select></label><button class="button secondary" type="submit">Apply</button><button class="button secondary" type="reset">Reset</button></form><section class="table-panel"><div class="table-scroll"><table><thead><tr><th>Customer</th><th>Email</th><th>Phone</th><th>Repairs</th><th></th></tr></thead><tbody>${data.items.map((customer) => `<tr><td>${esc(customer.name)}<small>Added ${esc(date(customer.created_at))}</small></td><td>${esc(customer.email)}</td><td>${esc(customer.phone || "—")}</td><td>${customer.repair_count}</td><td><a class="table-link" href="/staff/customers/${customer.id}">Open</a></td></tr>`).join("") || '<tr><td colspan="5" class="empty">No customers match this view.</td></tr>'}</tbody></table></div></section>${pagination(data, "previous-customer", "next-customer", "customers")}`;
     document
       .querySelector("#add-customer")
-      .addEventListener("click", () => editor());
+      ?.addEventListener("click", () => editor());
     document
       .querySelector("#customer-filters")
       .addEventListener("submit", (event) => {
@@ -95,15 +98,15 @@ export function customerViews(context) {
         "Customer profile",
         '<a class="button secondary" href="/staff#customers">Back to customers</a>',
       ) +
-      `<section class="panel customer-profile"><div><p><a class="inline-link" href="mailto:${esc(customer.email)}">${esc(customer.email)}</a>${customer.phone ? `<br>${esc(customer.phone)}` : ""}</p><p class="tiny muted">Added ${esc(date(customer.created_at))} · Updated ${esc(date(customer.updated_at))}</p></div><div class="actions"><button id="edit-customer" class="button secondary">Edit customer</button><button id="customer-new-repair" class="button primary">New repair</button></div></section><dl class="metrics customer-metrics"><div class="metric"><dt>Total repairs</dt><dd>${customer.repair_count}</dd></div><div class="metric"><dt>Active repairs</dt><dd>${customer.active_repairs}</dd></div><div class="metric"><dt>Completed repairs</dt><dd>${customer.completed_repairs}</dd></div></dl><section class="table-panel"><div class="table-heading"><h2>Repair history</h2></div>${repairTable(repairs.items, true)}</section>${pagination(repairs, "previous-history", "next-history", "repairs")}`;
+      `<section class="panel customer-profile"><div><p><a class="inline-link" href="mailto:${esc(customer.email)}">${esc(customer.email)}</a>${customer.phone ? `<br>${esc(customer.phone)}` : ""}</p><p class="tiny muted">Added ${esc(date(customer.created_at))} · Updated ${esc(date(customer.updated_at))}</p></div>${readOnly ? "" : '<div class="actions"><button id="edit-customer" class="button secondary">Edit customer</button><button id="customer-new-repair" class="button primary">New repair</button></div>'}</section><dl class="metrics customer-metrics"><div class="metric"><dt>Total repairs</dt><dd>${customer.repair_count}</dd></div><div class="metric"><dt>Active repairs</dt><dd>${customer.active_repairs}</dd></div><div class="metric"><dt>Completed repairs</dt><dd>${customer.completed_repairs}</dd></div></dl><section class="table-panel"><div class="table-heading"><h2>Repair history</h2></div>${repairTable(repairs.items, true)}</section>${pagination(repairs, "previous-history", "next-history", "repairs")}`;
     document
       .querySelector("#edit-customer")
-      .addEventListener("click", () =>
+      ?.addEventListener("click", () =>
         editor(customer, () => renderCard(id, historyPage)),
       );
     document
       .querySelector("#customer-new-repair")
-      .addEventListener("click", () => newRepair(customer).catch(fail));
+      ?.addEventListener("click", () => newRepair(customer).catch(fail));
     document
       .querySelector("#previous-history")
       .addEventListener("click", () =>

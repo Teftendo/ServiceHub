@@ -18,7 +18,9 @@ def now() -> int:
 
 class User(Base):
     __tablename__ = "users"
-    __table_args__ = (CheckConstraint("role IN ('admin', 'technician')", name="valid_role"),)
+    __table_args__ = (
+        CheckConstraint("role IN ('admin', 'technician', 'viewer')", name="valid_role"),
+    )
     id: Mapped[int] = mapped_column(primary_key=True)
     email: Mapped[str] = mapped_column(String(254), unique=True)
     name: Mapped[str] = mapped_column(String(100))
