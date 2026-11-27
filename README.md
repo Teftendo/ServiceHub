@@ -2,6 +2,9 @@
 
 [![Live Demo](https://img.shields.io/badge/Live_Demo-Visit_ServiceHub-737C60?style=for-the-badge)](https://servicehub-production-31b2759f.up.railway.app/)
 [![License](https://img.shields.io/badge/License-MIT-1A1A1A?style=for-the-badge)](LICENSE)
+[![Explore CRM](https://img.shields.io/badge/Explore_CRM-Read--only_Demo-1A1A1A?style=for-the-badge)](https://servicehub-production-31b2759f.up.railway.app/login)
+
+Click **Explore demo** on the sign-in page to explore the staff workspace without a password. The demo provides read-only access to fictional workshop data.
 
 A full-stack web application for managing an electronics repair shop, from the first customer request to the final invoice.
 
