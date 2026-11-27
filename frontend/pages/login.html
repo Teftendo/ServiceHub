@@ -1,0 +1,85 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="color-scheme" content="light" />
+    <meta
+      name="description"
+      content="Device repairs, service requests and repair tracking."
+    />
+    <title>Staff sign in · Teftendo ServiceHub</title>
+    <link rel="icon" href="/static/assets/favicon.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="/static/css/main.css" />
+    <script type="module" src="/static/js/login.js"></script>
+  </head>
+  <body>
+    <div class="demo-strip" data-demo hidden>
+      Portfolio demo · Fictional workshop and customer data
+    </div>
+    <header class="public-header wrap">
+      <a class="brand" href="/" aria-label="Teftendo ServiceHub home"
+        ><span class="brand-mark" aria-hidden="true"
+          ><svg
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="1.8"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+          >
+            <path
+              d="M14.7 6.3a4 4 0 0 0-5-5L7.6 3.4l3 3 2.1-2.1a4 4 0 0 0 2 5L8 16l-3-3 6.7-6.7"
+            />
+            <path d="m5 13-3.6 3.6a2.1 2.1 0 0 0 3 3L8 16" /></svg></span
+        >servicehub<span class="muted">.</span></a
+      >
+      <nav aria-label="Main navigation">
+        <a href="/#services">Services</a><a href="/track">Track repair</a
+        ><a class="nav-login" href="/login">Staff access</a>
+      </nav>
+    </header>
+    <div id="global-message" class="wrap" role="alert"></div>
+    <noscript
+      ><p class="wrap notice">
+        JavaScript is required for online requests and the employee workspace.
+      </p></noscript
+    >
+
+    <main class="wrap login-page">
+      <div class="page-heading">
+        <p class="eyebrow">STAFF ACCESS</p>
+        <h1>Staff sign in.</h1>
+        <p class="muted">Access repairs, inventory and invoices.</p>
+      </div>
+      <form
+        id="login-form"
+        class="panel"
+        method="post"
+        action="/api/v1/auth/login"
+      >
+        <label
+          >Email<input
+            name="email"
+            type="email"
+            autocomplete="username"
+            maxlength="254"
+            required /></label
+        ><label
+          >Password<input
+            name="password"
+            type="password"
+            autocomplete="current-password"
+            maxlength="128"
+            required
+        /></label>
+        <div id="login-message" class="form-message" role="status"></div>
+        <button class="button primary full-width" type="submit">Sign in</button>
+      </form>
+    </main>
+    <footer class="public-footer wrap">
+      <span data-workshop-name>Teftendo ServiceHub</span
+      ><a href="/login">Employee access</a>
+    </footer>
+  </body>
+</html>
